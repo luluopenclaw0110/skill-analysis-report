@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hermes 95 vs OpenClaw 10 分身技能分析報告</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --orange: #f0883e;
+      --red: #f85149;
+      --purple: #a371f7;
+      --blue: #58a6ff;
+      --cyan: #39d353;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; line-height: 1.6; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    /* Hero */
+    .hero { text-align: center; margin-bottom: 3rem; }
+    .hero h1 { font-size: 2.2rem; font-weight: 700; margin-bottom: 0.5rem; background: linear-gradient(135deg, #58a6ff, #a371f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .hero p { color: var(--muted); font-size: 1rem; }
+    .hero .date { margin-top: 0.5rem; font-size: 0.85rem; color: var(--muted); }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 3rem; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; text-align: center; }
+    .stat-card .num { font-size: 2.5rem; font-weight: 700; }
+    .stat-card .label { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
+    .stat-card.h95 .num { color: #a371f7; }
+    .stat-card.o10 .num { color: #58a6ff; }
+    .stat-card.overlap .num { color: #3fb950; }
+    .stat-card.hermes-unique .num { color: #f0883e; }
+    .stat-card.openclaw-unique .num { color: #39d353; }
+
+    /* Section */
+    .section { margin-bottom: 3rem; }
+    .section-title { font-size: 1.3rem; font-weight: 600; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.5rem; }
+    .section-title .icon { font-size: 1.2rem; }
+
+    /* Cards */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem; }
+    .card-title { font-weight: 600; font-size: 1.05rem; }
+    .badge { padding: 0.2rem 0.7rem; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+    .badge-high { background: rgba(248, 81, 73, 0.15); color: var(--red); }
+    .badge-mid { background: rgba(210, 153, 34, 0.15); color: var(--yellow); }
+    .badge-low { background: rgba(63, 185, 80, 0.15); color: var(--green); }
+    .badge-purple { background: rgba(163, 113, 247, 0.15); color: var(--purple); }
+    .badge-blue { background: rgba(88, 166, 255, 0.15); color: var(--blue); }
+    .badge-cyan { background: rgba(57, 211, 83, 0.15); color: var(--cyan); }
+    .verdict { margin-top: 0.75rem; font-size: 0.88rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 0.5rem; }
+    .verdict strong { color: var(--yellow); }
+
+    /* Tag list */
+    .tag-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+    .tag { background: rgba(88, 166, 255, 0.1); color: var(--blue); padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.82rem; }
+    .tag.green { background: rgba(63, 185, 80, 0.1); color: var(--green); }
+    .tag.orange { background: rgba(240, 136, 62, 0.1); color: var(--orange); }
+    .tag.purple { background: rgba(163, 113, 247, 0.1); color: var(--purple); }
+
+    /* Grid */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+
+    /* Priority colors */
+    .priority-high { color: var(--red); }
+    .priority-mid { color: var(--yellow); }
+    .priority-low { color: var(--green); }
+
+    /* Conclusion */
+    .conclusion { background: linear-gradient(135deg, rgba(163,113,247,0.1), rgba(88,166,255,0.1)); border: 1px solid var(--purple); border-radius: 12px; padding: 1.5rem; margin-top: 2rem; }
+    .conclusion h2 { color: var(--purple); margin-bottom: 0.75rem; }
+    .conclusion p { color: var(--text); font-size: 0.95rem; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      .hero h1 { font-size: 1.6rem; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>🔬 Hermes 95 vs OpenClaw 10 分身技能分析報告</h1>
+    <p>兩大 Agent 系統技能全景透視 &amp; 安裝建議</p>
+    <div class="date">2026-05-05 生成</div>
+  </div>
+
+  <!-- Stats Bar -->
+  <div class="stats">
+    <div class="stat-card h95">
+      <div class="num">95</div>
+      <div class="label">Hermes 技能數</div>
+    </div>
+    <div class="stat-card o10">
+      <div class="num">10</div>
+      <div class="label">OpenClaw 分身數</div>
+    </div>
+    <div class="stat-card overlap">
+      <div class="num">18</div>
+      <div class="label">重疊技能數</div>
+    </div>
+    <div class="stat-card hermes-unique">
+      <div class="num">32</div>
+      <div class="label">Hermes 獨有高價值</div>
+    </div>
+    <div class="stat-card openclaw-unique">
+      <div class="num">10</div>
+      <div class="label">OpenClaw 獨有</div>
+    </div>
+  </div>
+
+  <!-- 重疊技能 -->
+  <div class="section">
+    <div class="section-title"><span class="icon">🔗</span> 重疊技能（18 組）— 功能相似，可互補</div>
+    <div class="grid-2">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🍎 蘋果生態系</span>
+          <span class="badge badge-green">完全重疊</span>
+        </div>
+        <div class="tag-list">
+          <span class="tag">apple-notes</span>
+          <span class="tag">apple-reminders</span>
+        </div>
+        <div class="verdict"><strong>建議：</strong>統一用 OpenClaw 版本（穩定性佳）</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">💬 Discord 操作</span>
+          <span class="badge badge-blue">功能重疊</span>
+        </div>
+        <div class="tag-list">
+          <span class="tag">discord-bot-bidirectional</span>
+          <span class="tag">discord-bot-mention-setup</span>
+        </div>
+        <div class="verdict"><strong>建議：</strong>OpenClaw 原生支援更好，Hermes 設定文件有參考價值</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🐙 GitHub 操作</span>
+          <span class="badge badge-purple">Hermes 更細緻</span>
+        </div>
+        <div class="tag-list">
+          <span class="tag">github-code-review</span>
+          <span class="tag">github-issues</span>
+          <span class="tag">github-pr-workflow</span>
+          <span class="tag">github-repo-management</span>
+          <span class="tag">codebase-inspection</span>
+        </div>
+        <div class="verdict"><strong>建議：</strong>Hermes 更細緻，OpenClaw 偏基礎，兩者可互補</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📈 股票分析</span>
+          <span class="badge badge-blue">部分重疊</span>
+        </div>
+        <div class="tag-list">
+          <span class="tag orange">stock-portfolio-evaluation</span>
+          <span class="tag orange">stock-report-html-generation</span>
+          <span class="tag orange">taiwan-stock-data-sources</span>
+          <span class="tag orange">taiwan-stock-report-generator</span>
+        </div>
+        <div class="verdict"><strong>建議：</strong>Hermes 有更完整的 report generator，OpenClaw stockhelper 偏數據取得</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🌤 天氣</span>
+          <span class="badge badge-blue">功能互補</span>
+        </div>
+        <div class="tag-list">
+          <span class="tag">streamlit-weather-dashboard-modern</span>
+          <span class="tag green">weather（OpenClaw）</span>
+        </div>
+        <div class="verdict"><strong>建議：</strong>Hermes 有 Streamlit dashboard，OpenClaw 偏簡單查詢</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🖥 瀏覽器自動化</span>
+          <span class="badge badge-cyan">OpenClaw 更強</span>
+        </div>
+        <div class="tag-list">
+          <span class="tag">browser-console-debugging</span>
+          <span class="tag green">peekaboo</span>
+          <span class="tag green">canvas</span>
+        </div>
+        <div class="verdict"><strong>建議：</strong>OpenClaw peekaboo 功能更強，涵蓋 UI 操作</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🌐 網頁託管/上傳</span>
+          <span class="badge badge-blue">功能互補</span>
+        </div>
+        <div class="tag-list">
+          <span class="tag">gist-html-hosting</span>
+          <span class="tag">github-file-upload-gh-api</span>
+          <span class="tag green">webdesigner</span>
+        </div>
+        <div class="verdict"><strong>建議：</strong>Hermes 有更完整的 gh api 上傳技能，龍龍的 AGENTS.md 也有記載方法</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📝 Note-taking</span>
+          <span class="badge badge-blue">工具不同</span>
+        </div>
+        <div class="tag-list">
+          <span class="tag">obsidian</span>
+          <span class="tag green">bear-notes</span>
+        </div>
+        <div class="verdict"><strong>建議：</strong>不同工具，各有擅長，不算真正重疊</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📊 Streamlit</span>
+          <span class="badge badge-purple">Hermes 更完整</span>
+        </div>
+        <div class="tag-list">
+          <span class="tag orange">streamlit-dashboard-local-dev</span>
+          <span class="tag orange">streamlit-dashboard-ui-design</span>
+          <span class="tag green">webdesigner</span>
+        </div>
+        <div class="verdict"><strong>建議：</strong>Hermes 有更完整的 Streamlit 開發技能，OpenClaw 需要加強</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- OpenClaw 獨有技能 -->
+  <div class="section">
+    <div class="section-title"><span class="icon">✨</span> OpenClaw 獨有技能（10 個）— Hermes 無對應</div>
+    <div class="grid-3">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🕷️ 爬蟲專家</span>
+          <span class="badge badge-cyan">OpenClaw 獨有</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">圖片下載、網頁爬蟲、API串接</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🎨 美編專家</span>
+          <span class="badge badge-cyan">OpenClaw 獨有</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">視覺設計、配色、wireframe、logo設計</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📱 APP小幫手</span>
+          <span class="badge badge-cyan">OpenClaw 獨有</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">Swift/SwiftUI/Xcode、PWA製作</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">✍️ 文字編輯高手</span>
+          <span class="badge badge-cyan">OpenClaw 獨有</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">文章撰寫、校對、潤飾</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📊 分析專家</span>
+          <span class="badge badge-cyan">OpenClaw 獨有</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">數據分析、市場研究、報告製作</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🧳 旅遊小幫手</span>
+          <span class="badge badge-cyan">OpenClaw 獨有</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">旅遊景點推薦、路缐規劃、住宿建議</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🌦 天氣小幫手</span>
+          <span class="badge badge-cyan">OpenClaw 獨有</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">天氣查詢、預報、空氣品質</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🎵 影像幫手</span>
+          <span class="badge badge-cyan">OpenClaw 獨有</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">AI圖片生成 + AI音樂生成</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">💹 股票小幫手</span>
+          <span class="badge badge-cyan">OpenClaw 獨有</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">股票數據、技術分析、基本面分析</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📋 PM（專案經理）</span>
+          <span class="badge badge-cyan">OpenClaw 獨有</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">需求分析、執行規劃、優先順序</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 最值得安裝的技能 -->
+  <div class="section">
+    <div class="section-title"><span class="icon">⭐</span> 最值得安裝到 OpenClaw 的技能推薦</div>
+    <div class="grid-3">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🔧 openclaw-subagent-coordination</span>
+          <span class="badge badge-high">⭐ 最高建議</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">跨 Agent 任務協調</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">龍龍最需要的能力！大幅提升分身協調效率</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📊 powerpoint</span>
+          <span class="badge badge-high">⭐ 高度建議</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">PPT 生成輔助</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">少爺工作一定用得到，實用性極高</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📚 arxiv</span>
+          <span class="badge badge-high">⭐ 高度建議</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">論文搜尋，追蹤最新 AI/半導體研究</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">學術研究必備，少爺可能用到</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">✏️ research-paper-writing</span>
+          <span class="badge badge-high">⭐ 高度建議</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">學術論文撰寫輔助</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">與 arxiv 搭配，完整研究工作流</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📋 excalidraw</span>
+          <span class="badge badge-mid">建議安裝</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">手繪風格圖表</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">超適合簡報和技術解說</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">💡 huggingface-hub</span>
+          <span class="badge badge-mid">建議安裝</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">下載/管理 ML 模型</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">AI 開發必備</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🔢 vector-databases</span>
+          <span class="badge badge-mid">建議安裝</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">向量資料庫知識，RAG 應用必備</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">生成式 AI 核心能力</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🏠 openhue</span>
+          <span class="badge badge-mid">建議安裝</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">飛利浦 Hue 智慧燈控制</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">智慧家庭必備</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📄 ocr-and-documents</span>
+          <span class="badge badge-mid">建議安裝</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">文件 OCR + 處理</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">實用性高，處理紙本文件必備</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🔗 native-mcp</span>
+          <span class="badge badge-mid">建議研究</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">MCP 協議整合</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">強化工具串接能力</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📌 linear</span>
+          <span class="badge badge-low">建議安裝</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">專案追蹤工具</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">工程團隊常用</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📒 notion</span>
+          <span class="badge badge-low">建議安裝</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;">Notion 筆記整合</div>
+        <div class="verdict" style="border-top:none; margin-top:0; padding-top:0;">很多人用的工具</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- OpenClaw 最需要發展的能力 -->
+  <div class="section">
+    <div class="section-title"><span class="icon">🚀</span> OpenClaw 最需要發展的能力</div>
+    <div class="grid-2">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📊 Streamlit 儀表板開發</span>
+          <span class="badge badge-high">高優先</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;"><strong>現況：</strong>webdesigner 會一點</div>
+        <div style="color: var(--muted); font-size: 0.88rem;"><strong>建議：</strong>參考 Hermes 的 streamlit-dashboard-local-dev 和 streamlit-dashboard-ui-design 強化</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📈 股票報告生成</span>
+          <span class="badge badge-high">高優先</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;"><strong>現況：</strong>stockhelper 偏數據取得</div>
+        <div style="color: var(--muted); font-size: 0.88rem;"><strong>建議：</strong>參考 Hermes 的 stock-report-html-generation 和 taiwan-stock-report-generator</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📽 PPT 生成</span>
+          <span class="badge badge-high">高優先</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;"><strong>現況：</strong>無專門技能</div>
+        <div style="color: var(--muted); font-size: 0.88rem;"><strong>建議：</strong>參考 Hermes powerpoint skill，發展 PPT 自動生成能力</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🎬 影片/動畫生成</span>
+          <span class="badge badge-mid">中優先</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;"><strong>現況：</strong>只有 image_generate，無影片</div>
+        <div style="color: var(--muted); font-size: 0.88rem;"><strong>建議：</strong>Hermes 的 manim-video 可做數學動畫；建議評估 video_generate 工具</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📄 PDF 文件編輯</span>
+          <span class="badge badge-mid">中優先</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;"><strong>現況：</strong>nano-pdf skill 存在但未充分使用</div>
+        <div style="color: var(--muted); font-size: 0.88rem;"><strong>建議：</strong>加強 PDF 編輯能力（合併、分割、註釋）</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🏠 智慧家庭整合</span>
+          <span class="badge badge-mid">中優先</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem; margin-bottom: 0.5rem;"><strong>現況：</strong>只有 sonoscli</div>
+        <div style="color: var(--muted); font-size: 0.88rem;"><strong>建議：</strong>參考 Hermes openhue skill，擴展智慧燈泡等裝置控制</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 不值得安裝 -->
+  <div class="section">
+    <div class="section-title"><span class="icon">🚫</span> 不建議安裝的技能</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🎮 minecraft_modpack_server</span>
+          <span class="badge badge-high">不值得裝</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">少爺不太可能用 Minecraft 伺服器</div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🎮 pokemon_player</span>
+          <span class="badge badge-high">不值得裝</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">功能娛樂性高但與少爺需求無關</div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">💀 godmode</span>
+          <span class="badge badge-high">不值得裝</span>
+        </div>
+        <div style="color: var(--muted); font-size: 0.88rem;">滲透測試工具，少爺用不到</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conclusion -->
+  <div class="conclusion">
+    <h2>💡 關鍵洞察</h2>
+    <p><strong>Hermes Agent</strong> 擅長開發者工具、MLOps、學術研究；<strong>OpenClaw</strong> 擅長生活化任務（旅遊、天氣、音樂）、創意設計、任務協調。兩者整合可達到 <strong>1+1 &gt; 2</strong> 的效果。</p>
+    <br>
+    <p><strong>Hernes 最能補足 OpenClaw 的領域：</strong>學術論文搜尋(arxiv)、ML模型管理(huggingface-hub)、自動任務協調(openclaw-subagent-coordination)</p>
+    <br>
+    <p><strong>OpenClaw 最能補足 Hermes 的領域：</strong>生活化任務（旅遊、天氣、音樂生成）、PM 統籌角色、APP 開發</p>
+  </div>
+
+</div>
+</body>
+</html>
